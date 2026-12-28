@@ -1,10 +1,10 @@
-import {randomUUID} from 'node:crypto';
-import {existsSync, readFileSync, statSync} from 'node:fs';
-import {createServer} from 'node:http';
-import {extname, join, resolve, sep} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {generateWeeklyDates} from '../src/date.js';
-import {db} from './db.js';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { generateWeeklyDates } from '../src/date.js';
+import { db } from './db.js';
 
 const distDir = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const port = Number(process.env.PORT) || 5191;
@@ -27,7 +27,7 @@ const MIME_TYPES = {
 };
 
 const send = (response, status, body) => {
-  response.writeHead(status, {'content-type': 'application/json; charset=utf-8'});
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
   response.end(JSON.stringify(body));
 };
 
@@ -48,7 +48,7 @@ const serveFrontend = (request, response, pathname) => {
   const targetPath = resolve(distDir, cleanPath || 'index.html');
 
   if (targetPath !== distDir && !targetPath.startsWith(`${distDir}${sep}`)) {
-    response.writeHead(403, {'content-type': 'text/plain; charset=utf-8'});
+    response.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
     return response.end('Forbidden');
   }
 
@@ -63,14 +63,14 @@ const serveFrontend = (request, response, pathname) => {
     }
   }
 
-  response.writeHead(404, {'content-type': 'text/plain; charset=utf-8'});
+  response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
   return response.end('Not found');
 };
 
 createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (request.method === 'GET' && url.pathname === '/api/health') {
-    return send(response, 200, {ok: true});
+    return send(response, 200, { ok: true });
   }
   if (request.method === 'GET' && url.pathname === '/api/rooms') {
     const date = url.searchParams.get('date');
@@ -80,7 +80,7 @@ createServer(async (request, response) => {
     const slotStmt = db.prepare(
       "SELECT start_time AS startTime, end_time AS endTime FROM bookings WHERE room_id = ? AND date = ? AND status = 'booked' ORDER BY start_time ASC",
     );
-    const enriched = rooms.map((room) => ({...room, bookedSlots: slotStmt.all(room.id, date)}));
+    const enriched = rooms.map((room) => ({ ...room, bookedSlots: slotStmt.all(room.id, date) }));
     return send(response, 200, enriched);
   }
 
@@ -115,24 +115,24 @@ createServer(async (request, response) => {
 
     const isValidDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date);
     if (!roomId || !owner || !title || !isValidDate || !startTime || !endTime || endTime <= startTime) {
-      return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
+      return send(response, 400, { error: 'Thông tin chưa hợp lệ' });
     }
 
     const clashStmt = db.prepare(
-      "SELECT id FROM bookings WHERE room_id = ? AND date = ? AND status = 'booked' AND end_time = ? AND start_time = ?",
+      "SELECT id FROM bookings WHERE room_id = ? AND date = ? AND status = 'booked' AND start_time < ? AND end_time > ?",
     );
 
     if (!repeatWeekly) {
       const clash = clashStmt.get(roomId, date, endTime, startTime);
-      if (clash) return send(response, 409, {error: 'Phòng đã có người đặt trong giờ này'});
+      if (clash) return send(response, 409, { error: 'Phòng đã có người đặt trong giờ này' });
       db.prepare("INSERT INTO bookings (room_id, owner, title, date, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?, 'booked')").run(
         roomId, owner, title, date, startTime, endTime,
       );
-      return send(response, 201, {ok: true});
+      return send(response, 201, { ok: true });
     }
 
     if (!Number.isInteger(weeks) || weeks < 2 || weeks > 12) {
-      return send(response, 400, {error: 'Số tuần lặp phải là số nguyên từ 2 đến 12'});
+      return send(response, 400, { error: 'Số tuần lặp phải là số nguyên từ 2 đến 12' });
     }
 
     const candidateDates = generateWeeklyDates(date, weeks);
@@ -147,7 +147,7 @@ createServer(async (request, response) => {
     }
 
     if (availableDates.length === 0) {
-      return send(response, 409, {error: 'Tất cả các tuần được chọn đều đã có lịch đặt'});
+      return send(response, 409, { error: 'Tất cả các tuần được chọn đều đã có lịch đặt' });
     }
 
     if (conflictDates.length > 0 && !skipConflicts) {
@@ -194,7 +194,7 @@ createServer(async (request, response) => {
     }
 
     const existing = db.prepare('SELECT id, status, series_id AS seriesId, date FROM bookings WHERE id = ?').get(bookingId);
-    if (!existing) return send(response, 404, {error: 'Không tìm thấy lịch đặt'});
+    if (!existing) return send(response, 404, { error: 'Không tìm thấy lịch đặt' });
 
     let cancelledIds = [];
     if (scope === 'following' && existing.seriesId) {
@@ -215,18 +215,18 @@ createServer(async (request, response) => {
       }
     }
 
-    return send(response, 200, {ok: true, id: bookingId, status: 'cancelled', cancelledIds});
+    return send(response, 200, { ok: true, id: bookingId, status: 'cancelled', cancelledIds });
   }
   if (url.pathname.startsWith('/api/')) {
-    return send(response, 404, {error: 'Không tìm thấy'});
+    return send(response, 404, { error: 'Không tìm thấy' });
   }
   if (request.method === 'GET' || request.method === 'HEAD') {
     try {
       return serveFrontend(request, response, url.pathname);
     } catch {
-      response.writeHead(400, {'content-type': 'text/plain; charset=utf-8'});
+      response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
       return response.end('Bad request');
     }
   }
-  return send(response, 404, {error: 'Không tìm thấy'});
+  return send(response, 404, { error: 'Không tìm thấy' });
 }).listen(port, () => console.log(`App listening on port ${port}`));

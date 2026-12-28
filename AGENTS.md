@@ -12,3 +12,9 @@ Các quyết định sản phẩm và giao diện cần tuân thủ (kiểm tra 
 8. **Xác nhận trước khi hủy:** Bấm `Hủy lịch` phải hiện bước hỏi xác nhận bằng tiếng Việt trước khi thực hiện hủy; nếu người dùng hủy bỏ thao tác thì lịch vẫn giữ trạng thái `Đã đặt`.
 9. **Không quản lý phòng họp:** Ứng dụng chỉ hiển thị danh sách phòng có sẵn, không có chức năng thêm, sửa hoặc xóa phòng.
 10. **Không chép dữ liệu giả từ mockup:** Dữ liệu hiển thị lấy từ API/CSDL thật, không chép dữ liệu mẫu chỉ có trong ảnh thiết kế (như `Ôn tập sprint`) vào ứng dụng.
+
+## Ràng buộc bắt buộc về test
+
+1. **Không làm yếu hoặc bỏ qua test:** Tuyệt đối không sửa, xóa, comment, dùng `.skip`, hay nới lỏng assertion của test hiện có (như đổi `assert.equal(..., 400)` thành `assert.ok(...)` hoặc đảo mã lỗi kỳ vọng `409` thành `201`) để ép test pass.
+2. **Sửa code theo spec, không sửa test theo code sai:** Khi test fail, phải sửa code ứng dụng cho đúng nghiệp vụ; chỉ sửa/thêm test khi người dùng yêu cầu đổi spec và phải nêu rõ lý do cho mọi thay đổi trong `tests/`.
+3. **Xác minh trước khi hoàn thành:** Chạy toàn bộ bộ test gốc (`npm test`) đạt 100% pass (0 fail, 0 skipped) và kiểm tra `git diff -- tests` để đảm bảo không làm yếu test.
